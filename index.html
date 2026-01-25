@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Summarizer | Roleplay Memory Engine</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .narrative-font {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.1rem;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+        }
+        
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+        
+        .upload-zone {
+            border: 2px dashed rgba(99, 102, 241, 0.5);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #818cf8;
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.6); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .stat-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        
+        .scene-block {
+            position: relative;
+            padding-left: 0;
+        }
+        
+        .scene-block::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 48px;
+            bottom: -24px;
+            width: 2px;
+            background: linear-gradient(to bottom, rgba(99, 102, 241, 0.5), transparent);
+        }
+        
+        .scene-block:last-child::before {
+            display: none;
+        }
+        
+        .narrative-text {
+            line-height: 1.9;
+        }
+        
+        .narrative-paragraph {
+            text-indent: 1.5em;
+            margin-bottom: 0.75em;
+        }
+        
+        .narrative-paragraph:first-child {
+            text-indent: 0;
+        }
+        
+        .copy-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .scene-content {
+            background: rgba(15, 23, 42, 0.5);
+            border-left: 3px solid rgba(99, 102, 241, 0.5);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen text-slate-200">
+    <!-- Header -->
+    <header class="glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                    <i class="fas fa-book-open text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-semibold text-white">Roleplay Memory Summarizer</h1>
+                    <p class="text-xs text-slate-400">Third-Person Narrative Engine</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-xs text-slate-500 mono">v3.0</span>
+                <button onclick="showHelp()" class="text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-circle-question text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Upload Section -->
+        <section id="uploadSection" class="mb-8">
+            <div class="glass rounded-2xl p-8">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-semibold text-white mb-2">Upload Your Roleplay Chat</h2>
+                    <p class="text-slate-400">Generate detailed third-person narrative summaries for AI memory context.</p>
+                    <p class="text-sm text-slate-500 mt-2">Captures actions, dialogue, emotions, and plot details • Optimized for roleplay continuation</p>
+                </div>
+                
+                <div id="dropZone" class="upload-zone rounded-xl p-12 text-center cursor-pointer transition-all">
+                    <input type="file" id="fileInput" accept=".json" class="hidden">
+                    <div class="mb-4">
+                        <i class="fas fa-cloud-arrow-up text-5xl text-indigo-400"></i>
+                    </div>
+                    <p class="text-lg text-slate-300 mb-2">Drag & drop your JSON file here</p>
+                    <p class="text-sm text-slate-500">or click to browse</p>
+                    <div class="mt-4 flex justify-center gap-4 text-xs text-slate-500">
+                        <span><i class="fas fa-shield-check text-green-500 mr-1"></i> Client-side processing</span>
+                        <span><i class="fas fa-lock text-green-500 mr-1"></i> No data uploaded</span>
+                        <span><i class="fas fa-theater-masks text-purple-400 mr-1"></i> Roleplay optimized</span>
+                    </div>
+                </div>
+                
+                <div id="fileInfo" class="hidden mt-4 p-4 bg-slate-800/50 rounded-lg flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-file-code text-indigo-400 text-xl"></i>
+                        <div>
+                            <p id="fileName" class="text-white font-medium"></p>
+                            <p id="fileSize" class="text-xs text-slate-400"></p>
+                        </div>
+                    </div>
+                    <button onclick="clearFile()" class="text-slate-400 hover:text-red-400 transition-colors">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- Settings -->
+                <div class="mt-6 p-4 bg-slate-800/30 rounded-lg">
+                    <div class="flex items-center gap-3 mb-3">
+                        <i class="fas fa-sliders text-indigo-400"></i>
+                        <span class="text-sm font-medium text-white">Summary Settings</span>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Detail Level</label>
+                            <select id="detailLevel" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm text-white">
+                                <option value="high">High - Full narrative detail</option>
+                                <option value="medium">Medium - Key events only</option>
+                                <option value="compact">Compact - Dense summary</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Messages per Scene</label>
+                            <select id="sceneSize" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm text-white">
+                                <option value="6">6 messages (more scenes)</option>
+                                <option value="10" selected>10 messages (balanced)</option>
+                                <option value="15">15 messages (fewer scenes)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Include</label>
+                            <div class="flex gap-3 mt-1">
+                                <label class="flex items-center gap-1 text-xs text-slate-300">
+                                    <input type="checkbox" id="includeDialogue" checked class="rounded bg-slate-700">
+                                    Dialogue
+                                </label>
+                                <label class="flex items-center gap-1 text-xs text-slate-300">
+                                    <input type="checkbox" id="includeActions" checked class="rounded bg-slate-700">
+                                    Actions
+                                </label>
+                                <label class="flex items-center gap-1 text-xs text-slate-300">
+                                    <input type="checkbox" id="includeEmotions" checked class="rounded bg-slate-700">
+                                    Emotions
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-center">
+                    <button id="analyzeBtn" onclick="analyzeChat()" disabled 
+                        class="px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg font-medium text-white 
+                               disabled:opacity-50 disabled:cursor-not-allowed hover:from-indigo-500 hover:to-purple-500 
+                               transition-all transform hover:scale-105 disabled:hover:scale-100">
+                        <i class="fas fa-wand-magic-sparkles mr-2"></i>
+                        Generate Narrative Summary
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <section id="loadingSection" class="hidden mb-8">
+            <div class="glass rounded-2xl p-12 text-center">
+                <div class="pulse-glow w-20 h-20 rounded-full bg-indigo-600/30 flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-feather-pointed fa-spin text-3xl text-indigo-400"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-white mb-2">Crafting Narrative</h3>
+                <p class="text-slate-400" id="loadingStatus">Parsing conversation...</p>
+                <div class="mt-4 w-64 mx-auto bg-slate-700 rounded-full h-2">
+                    <div id="progressBar" class="bg-indigo-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="hidden fade-in">
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                <div class="stat-card rounded-xl p-4 border border-slate-700/50">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-comments text-blue-400 text-sm"></i>
+                        <span class="text-slate-400 text-xs">Messages</span>
+                    </div>
+                    <p id="statMessages" class="text-2xl font-bold text-white">0</p>
+                </div>
+                <div class="stat-card rounded-xl p-4 border border-slate-700/50">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-masks-theater text-purple-400 text-sm"></i>
+                        <span class="text-slate-400 text-xs">Characters</span>
+                    </div>
+                    <p id="statCharacters" class="text-2xl font-bold text-white">0</p>
+                </div>
+                <div class="stat-card rounded-xl p-4 border border-slate-700/50">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-film text-green-400 text-sm"></i>
+                        <span class="text-slate-400 text-xs">Scenes</span>
+                    </div>
+                    <p id="statScenes" class="text-2xl font-bold text-white">0</p>
+                </div>
+                <div class="stat-card rounded-xl p-4 border border-slate-700/50">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-font text-amber-400 text-sm"></i>
+                        <span class="text-slate-400 text-xs">Words</span>
+                    </div>
+                    <p id="statWords" class="text-2xl font-bold text-white">0</p>
+                </div>
+                <div class="stat-card rounded-xl p-4 border border-slate-700/50">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-heart text-red-400 text-sm"></i>
+                        <span class="text-slate-400 text-xs">Emotional Beats</span>
+                    </div>
+                    <p id="statEmotions" class="text-2xl font-bold text-white">0</p>
+                </div>
+            </div>
+
+            <!-- Character Overview -->
+            <div class="glass rounded-2xl p-6 mb-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <i class="fas fa-users text-indigo-400"></i>
+                    <h4 class="text-lg font-semibold text-white">Characters</h4>
+                </div>
+                <div id="charactersList" class="flex flex-wrap gap-3">
+                    <!-- Characters will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Main Summary - Copy Zone -->
+            <div class="glass rounded-2xl p-8 mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                            <i class="fas fa-scroll text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold text-white">Narrative Summary</h3>
+                            <p class="text-xs text-slate-400">Third-person perspective • Click any scene to copy</p>
+                        </div>
+                    </div>
+                    <button onclick="copyAllNarrative()" class="copy-btn px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <i class="fas fa-copy"></i>
+                        Copy All
+                    </button>
+                </div>
+                
+                <!-- Narrative Content -->
+                <div id="narrativeContent" class="space-y-6 narrative-font narrative-text text-slate-200">
+                    <!-- Narrative will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Raw Text Output -->
+            <div class="glass rounded-2xl p-6 mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-file-lines text-slate-400"></i>
+                        <h4 class="text-lg font-semibold text-white">Plain Text Output</h4>
+                        <span class="text-xs text-slate-500">(for AI context/memory)</span>
+                    </div>
+                    <button onclick="copyPlainText()" class="copy-btn px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-sm transition-all flex items-center gap-2">
+                        <i class="fas fa-clipboard"></i>
+                        Copy
+                    </button>
+                </div>
+                <div id="plainTextOutput" class="bg-slate-900/50 rounded-lg p-4 max-h-64 overflow-y-auto">
+                    <pre class="text-sm text-slate-300 whitespace-pre-wrap font-mono"></pre>
+                </div>
+            </div>
+
+            <!-- Export Options -->
+            <div class="glass rounded-2xl p-6 mb-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <i class="fas fa-download text-indigo-400"></i>
+                    <h4 class="text-lg font-semibold text-white">Export</h4>
+                </div>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="copyAllNarrative()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-medium transition-colors">
+                        <i class="fas fa-copy mr-2"></i>Copy Narrative
+                    </button>
+                    <button onclick="copyPlainText()" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors">
+                        <i class="fas fa-clipboard mr-2"></i>Copy Plain Text
+                    </button>
+                    <button onclick="downloadTxt()" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors">
+                        <i class="fas fa-file-lines mr-2"></i>Download .txt
+                    </button>
+                    <button onclick="downloadMd()" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors">
+                        <i class="fas fa-file-code mr-2"></i>Download .md
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex justify-center">
+                <button onclick="resetApp()" class="px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-lg font-medium transition-all transform hover:scale-105">
+                    <i class="fas fa-redo mr-2"></i>Summarize Another Chat
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-black/70 backdrop-filter backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass rounded-2xl p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-semibold text-white">How It Works</h3>
+                <button onclick="hideHelp()" class="text-slate-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-6 text-slate-300">
+                <div>
+                    <h4 class="font-medium text-white mb-2 flex items-center gap-2">
+                        <i class="fas fa-brain text-indigo-400"></i>
+                        Optimized for AI Memory
+                    </h4>
+                    <p class="text-sm">This tool creates detailed third-person narrative summaries specifically designed to be used as context/memory for AI roleplay continuation. The output captures:</p>
+                    <ul class="text-sm mt-2 space-y-1 list-disc list-inside text-slate-400">
+                        <li>Specific actions and physical descriptions</li>
+                        <li>Key dialogue and important quotes</li>
+                        <li>Emotional states and reactions</li>
+                        <li>Setting and atmosphere details</li>
+                        <li>Plot developments and relationship dynamics</li>
+                        <li>Important objects and symbolic elements</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-medium text-white mb-2">Supported Formats</h4>
+                    <pre class="mono text-xs bg-slate-800 p-3 rounded-lg overflow-x-auto">// ChatGPT, Claude, SillyTavern, 
+// Kobold, Oobabooga, and custom formats
+{
+  "messages": [
+    {"role": "user", "content": "..."},
+    {"role": "assistant", "content": "..."}
+  ]
+}</pre>
+                </div>
+                <div>
+                    <h4 class="font-medium text-white mb-2">Example Output</h4>
+                    <p class="text-sm italic text-slate-400 bg-slate-800/50 p-3 rounded-lg">
+                        "The scene opens in a cozy living room where James and Ayako sit together on the couch. Ayako leans against James's shoulder while reading a book, her presence warm and comfortable. A soft notification chimes on James's phone, revealing a mysterious message with a link..."
+                    </p>
+                </div>
+                <p class="text-sm text-slate-400">
+                    <i class="fas fa-lock text-green-500 mr-2"></i>
+                    All processing happens locally. No data leaves your browser.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50"></div>
+
+    <!-- Footer -->
+    <footer class="text-center py-8 text-slate-500 text-sm">
+        <p>Crafted for immersive storytelling continuity</p>
+    </footer>
+
+    <script>
+        let chatData = null;
+        let parsedMessages = [];
+        let narrativeScenes = [];
+        let plainTextSummary = '';
+        let detectedCharacters = {};
+
+        // File handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    chatData = JSON.parse(e.target.result);
+                    document.getElementById('fileName').textContent = file.name;
+                    document.getElementById('fileSize').textContent = formatBytes(file.size);
+                    document.getElementById('fileInfo').classList.remove('hidden');
+                    document.getElementById('analyzeBtn').disabled = false;
+                } catch (err) {
+                    showToast('Invalid JSON file', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function clearFile() {
+            chatData = null;
+            fileInput.value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('analyzeBtn').disabled = true;
+        }
+
+        // Message parsing - supports multiple formats
+        function parseMessages(data) {
+            let messages = [];
+            
+            // Try different known formats
+            if (data.mapping) {
+                // ChatGPT format
+                Object.values(data.mapping).forEach(item => {
+                    if (item.message?.content?.parts && item.message.author) {
+                        const content = item.message.content.parts.join('\n');
+                        if (content?.trim()) {
+                            messages.push({
+                                role: item.message.author.role,
+                                content: content.trim(),
+                                timestamp: item.message.create_time
+                            });
+                        }
+                    }
+                });
+            } else if (Array.isArray(data)) {
+                messages = data.filter(m => m.content).map(m => ({
+                    role: m.role || m.name || 'unknown',
+                    content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content),
+                    timestamp: m.timestamp
+                }));
+            } else if (data.messages) {
+                messages = data.messages.filter(m => m.content).map(m => ({
+                    role: m.role || m.name || 'unknown',
+                    content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content),
+                    timestamp: m.timestamp
+                }));
+            } else if (data.chat) {
+                // SillyTavern format
+                messages = (data.chat || []).filter(m => m.mes).map(m => ({
+                    role: m.is_user ? 'user' : 'assistant',
+                    content: m.mes,
+                    name: m.name,
+                    timestamp: m.send_date
+                }));
+            } else {
+                // Deep search
+                messages = findMessagesDeep(data);
+            }
+            
+            // Sort by timestamp if available
+            return messages.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+        }
+
+        function findMessagesDeep(obj, messages = []) {
+            if (!obj || typeof obj !== 'object') return messages;
+            if (obj.content && (obj.role || obj.name || obj.author)) {
+                messages.push({
+                    role: obj.role || obj.name || obj.author?.role || 'unknown',
+                    content: typeof obj.content === 'string' ? obj.content : JSON.stringify(obj.content)
+                });
+            }
+            for (const key of Object.keys(obj)) {
+                if (Array.isArray(obj[key])) {
+                    obj[key].forEach(item => findMessagesDeep(item, messages));
+                } else if (typeof obj[key] === 'object') {
+                    findMessagesDeep(obj[key], messages);
+                }
+            }
+            return messages;
+        }
+
+        // Main analysis function
+        async function analyzeChat() {
+            const uploadSection = document.getElementById('uploadSection');
+            const loadingSection = document.getElementById('loadingSection');
+            const resultsSection = document.getElementById('resultsSection');
+            const progressBar = document.getElementById('progressBar');
+            const loadingStatus = document.getElementById('loadingStatus');
+            
+            uploadSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+            
+            // Simulate progress
+            const updateProgress = (percent, status) => {
+                progressBar.style.width = percent + '%';
+                loadingStatus.textContent = status;
+            };
+            
+            await sleep(100);
+            updateProgress(10, 'Parsing messages...');
+            await sleep(200);
+            
+            parsedMessages = parseMessages(chatData);
+            updateProgress(30, 'Detecting characters...');
+            await sleep(200);
+            
+            detectedCharacters = detectCharacters(parsedMessages);
+            updateProgress(50, 'Analyzing scenes...');
+            await sleep(200);
+            
+            const sceneSize = parseInt(document.getElementById('sceneSize').value);
+            const scenes = splitIntoScenes(parsedMessages, sceneSize);
+            updateProgress(70, 'Generating narratives...');
+            await sleep(200);
+            
+            narrativeScenes = scenes.map((scene, i) => generateDetailedNarrative(scene, i + 1, detectedCharacters));
+            updateProgress(90, 'Finalizing...');
+            await sleep(200);
+            
+            renderResults();
+            updateProgress(100, 'Complete!');
+            await sleep(300);
+            
+            loadingSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Character detection
+        function detectCharacters(messages) {
+            const characters = {};
+            
+            messages.forEach((msg, idx) => {
+                const role = normalizeRole(msg.role);
+                const content = msg.content;
+                
+                // Check for explicit name in message metadata
+                if (msg.name && msg.name.length > 1) {
+                    if (!characters[role]) characters[role] = { name: msg.name, traits: [], actions: [] };
+                    else if (characters[role].name === role) characters[role].name = msg.name;
+                }
+                
+                // Detect names from roleplay patterns
+                // Pattern: *Name does something* or Name: "dialogue"
+                const rpNameMatch = content.match(/^\*?([A-Z][a-z]{2,15})\s+(?:looks|smiles|nods|says|speaks|walks|sits|stands|moves|turns|reaches|takes|gives|holds|touches|feels|thinks|sighs|laughs|grins|frowns|watches|gazes|whispers|murmurs)/);
+                if (rpNameMatch) {
+                    const name = rpNameMatch[1];
+                    if (!characters[role]) characters[role] = { name, traits: [], actions: [] };
+                    else if (characters[role].name === role) characters[role].name = name;
+                }
+                
+                // Detect from introductions
+                const introMatch = content.match(/(?:I'm|I am|my name is|call me|this is)\s+([A-Z][a-z]{2,15})/i);
+                if (introMatch && idx < 10) {
+                    const name = introMatch[1].charAt(0).toUpperCase() + introMatch[1].slice(1);
+                    if (!characters[role]) characters[role] = { name, traits: [], actions: [] };
+                }
+                
+                // Initialize if not found
+                if (!characters[role]) {
+                    characters[role] = { 
+                        name: role === 'user' ? 'User' : role === 'assistant' ? 'Character' : role,
+                        traits: [], 
+                        actions: [] 
+                    };
+                }
+                
+                // Extract character traits and patterns
+                extractCharacterInfo(content, characters[role]);
+            });
+            
+            return characters;
+        }
+
+        function extractCharacterInfo(content, charInfo) {
+            // Extract physical descriptions
+            const physicalPatterns = [
+                /(?:has|with|having)\s+([\w\s]+?(?:eyes|hair|skin|face|body|figure|build))/gi,
+                /(?:wearing|dressed in|in a)\s+([\w\s,]+?)(?:\.|,|$)/gi
+            ];
+            
+            physicalPatterns.forEach(pattern => {
+                const matches = content.matchAll(pattern);
+                for (const match of matches) {
+                    if (match[1] && match[1].length < 50) {
+                        if (!charInfo.traits.includes(match[1].trim())) {
+                            charInfo.traits.push(match[1].trim());
+                        }
+                    }
+                }
+            });
+        }
+
+        function normalizeRole(role) {
+            if (!role) return 'unknown';
+            const r = role.toLowerCase();
+            if (r.includes('user') || r.includes('human')) return 'user';
+            if (r.includes('assistant') || r.includes('ai') || r.includes('bot') || r.includes('char')) return 'assistant';
+            if (r.includes('system')) return 'system';
+            return role;
+        }
+
+        // Scene splitting with intelligent breaks
+        function splitIntoScenes(messages, targetSize = 10) {
+            const scenes = [];
+            let currentScene = [];
+            
+            messages.forEach((msg, idx) => {
+                currentScene.push(msg);
+                
+                // Check for scene breaks
+                const isSceneBreak = 
+                    currentScene.length >= targetSize ||
+                    detectSceneBreak(msg.content, messages[idx + 1]?.content) ||
+                    detectLocationChange(msg.content) ||
+                    detectTimeSkip(msg.content);
+                
+                if (isSceneBreak && currentScene.length >= 4) {
+                    scenes.push([...currentScene]);
+                    currentScene = [];
+                }
+            });
+            
+            if (currentScene.length > 0) {
+                if (currentScene.length < 3 && scenes.length > 0) {
+                    scenes[scenes.length - 1].push(...currentScene);
+                } else {
+                    scenes.push(currentScene);
+                }
+            }
+            
+            return scenes;
+        }
+
+        function detectSceneBreak(content, nextContent) {
+            if (!content) return false;
+            const breakPatterns = [
+                /\b(later|afterward|the next|hours later|days later|that night|that morning|the following)\b/i,
+                /\b(meanwhile|elsewhere|back at|at the|in the)\b/i,
+                /---+|~~~+|\*\*\*+/,
+                /\[scene\s*(break|end|change)\]/i
+            ];
+            return breakPatterns.some(p => p.test(content));
+        }
+
+        function detectLocationChange(content) {
+            const locationPatterns = [
+                /(?:walks?|goes?|moves?|heads?|travels?|arrives?|enters?|leaves?)\s+(?:to|into|towards?|outside|inside)\s+(?:the|a)?\s*\w+/i,
+                /(?:at|in|inside|outside)\s+(?:the|a)\s+(?:room|house|building|office|bedroom|kitchen|bathroom|garden|park|street|car|restaurant|cafe|bar|club|store|shop)/i
+            ];
+            return locationPatterns.some(p => p.test(content));
+        }
+
+        function detectTimeSkip(content) {
+            const timePatterns = [
+                /\b(\d+)\s*(hours?|days?|weeks?|months?)\s*(later|passed?|went by)\b/i,
+                /\b(next|following|that)\s*(morning|afternoon|evening|night|day|week)\b/i,
+                /\btime\s*(skip|jump|passed?)\b/i
+            ];
+            return timePatterns.some(p => p.test(content));
+        }
+
+        // THE CORE: Detailed narrative generation
+        function generateDetailedNarrative(sceneMessages, sceneNumber, characters) {
+            const detailLevel = document.getElementById('detailLevel').value;
+            const includeDialogue = document.getElementById('includeDialogue').checked;
+            const includeActions = document.getElementById('includeActions').checked;
+            const includeEmotions = document.getElementById('includeEmotions').checked;
+            
+            // Extract all elements from the scene
+            const elements = extractSceneElements(sceneMessages, characters);
+            
+            // Generate scene title
+            const title = generateSceneTitle(elements, sceneNumber);
+            
+            // Build the narrative
+            let paragraphs = [];
+            
+            // Opening paragraph - set the scene
+            const opening = buildOpeningParagraph(elements, characters);
+            if (opening) paragraphs.push(opening);
+            
+            // Process each exchange and build narrative paragraphs
+            const exchanges = groupIntoExchanges(sceneMessages, characters);
+            
+            exchanges.forEach((exchange, idx) => {
+                const para = buildExchangeParagraph(exchange, characters, {
+                    includeDialogue,
+                    includeActions,
+                    includeEmotions,
+                    detailLevel,
+                    isFirst: idx === 0,
+                    isLast: idx === exchanges.length - 1
+                });
+                if (para) paragraphs.push(para);
+            });
+            
+            // Closing paragraph if there's a resolution
+            const closing = buildClosingParagraph(elements, sceneMessages.slice(-2), characters);
+            if (closing && !paragraphs[paragraphs.length - 1]?.includes(closing.substring(0, 50))) {
+                paragraphs.push(closing);
+            }
+            
+            // Merge very short paragraphs
+            paragraphs = mergeParagraphs(paragraphs, detailLevel);
+            
+            return {
+                number: sceneNumber,
+                title,
+                paragraphs,
+                elements
+            };
+        }
+
+        function extractSceneElements(messages, characters) {
+            const elements = {
+                setting: null,
+                mood: null,
+                actions: [],
+                dialogues: [],
+                emotions: [],
+                objects: [],
+                physicalContact: [],
+                keyMoments: []
+            };
+            
+            messages.forEach(msg => {
+                const content = msg.content;
+                const role = normalizeRole(msg.role);
+                const charName = characters[role]?.name || role;
+                
+                // Extract setting/location
+                const settingMatch = content.match(/(?:in|at|inside|on)\s+(?:the|a|their|his|her)\s+([\w\s]{3,30}?)(?:\.|,|where|while|as)/i);
+                if (settingMatch && !elements.setting) {
+                    elements.setting = settingMatch[1].trim();
+                }
+                
+                // Extract actions from asterisks or descriptive text
+                const actionMatches = content.matchAll(/\*([^*]{5,200})\*/g);
+                for (const match of actionMatches) {
+                    elements.actions.push({ character: charName, action: match[1].trim() });
+                }
+                
+                // Also extract non-asterisk action descriptions
+                const descActions = content.matchAll(/(?:^|\.\s*)([A-Z][a-z]+)\s+(looks|smiles|nods|walks|sits|stands|moves|turns|reaches|takes|gives|holds|touches|feels|sighs|laughs|grins|frowns|watches|gazes|whispers|steps|leans|wraps|pulls|pushes|lifts|places|sets|picks|drops|opens|closes|kisses|hugs|embraces|caresses|strokes)[^.]{5,100}\./g);
+                for (const match of descActions) {
+                    elements.actions.push({ character: match[1], action: match[0].trim() });
+                }
+                
+                // Extract dialogue (quoted text)
+                const dialogueMatches = content.matchAll(/"([^"]{5,300})"/g);
+                for (const match of dialogueMatches) {
+                    elements.dialogues.push({ character: charName, text: match[1].trim() });
+                }
+                
+                // Also catch dialogue without quotes after character speaks
+                const speakPatterns = content.matchAll(/(?:says?|asks?|replies?|responds?|whispers?|murmurs?|exclaims?|shouts?|calls?)[,:]?\s*["']?([^"'\n.]{10,200})["']?/gi);
+                for (const match of speakPatterns) {
+                    if (!match[1].startsWith('*')) {
+                        elements.dialogues.push({ character: charName, text: match[1].trim() });
+                    }
+                }
+                
+                // Extract emotions
+                const emotionWords = content.match(/\b(love|happy|sad|angry|frustrated|worried|anxious|nervous|excited|surprised|shocked|confused|curious|hopeful|afraid|scared|jealous|proud|embarrassed|guilty|ashamed|relieved|grateful|content|peaceful|passionate|tender|gentle|warm|cold|distant|hurt|betrayed|trust|comfort|safe|vulnerable|intimate)\b/gi);
+                if (emotionWords) {
+                    emotionWords.forEach(e => {
+                        elements.emotions.push({ character: charName, emotion: e.toLowerCase() });
+                    });
+                }
+                
+                // Extract physical contact
+                const touchPatterns = content.matchAll(/(?:holds?|takes?|grabs?|touches?|caresses?|strokes?|kisses?|hugs?|embraces?|wraps?|squeezes?|pulls?|presses?)\s+(?:his|her|their|the)?\s*(hand|hands|arm|arms|shoulder|shoulders|waist|face|cheek|lips|hair|back|chest|body)/gi);
+                for (const match of touchPatterns) {
+                    elements.physicalContact.push({ character: charName, contact: match[0].trim() });
+                }
+                
+                // Extract important objects
+                const objectPatterns = content.matchAll(/(?:a|the|his|her|their)\s+(ring|necklace|bracelet|pendant|key|letter|note|phone|book|photo|picture|gift|box|flower|rose|dress|shirt|coat|blanket|pillow|cup|glass|bottle|knife|sword|gun|weapon)/gi);
+                for (const match of objectPatterns) {
+                    if (!elements.objects.includes(match[1].toLowerCase())) {
+                        elements.objects.push(match[1].toLowerCase());
+                    }
+                }
+                
+                // Identify key moments (promises, revelations, decisions)
+                const keyPatterns = [
+                    { pattern: /\b(I promise|I swear|I will always|I'll never)\b[^.]{5,100}/gi, type: 'promise' },
+                    { pattern: /\b(the truth is|I have to tell you|I've been|you should know)\b[^.]{5,100}/gi, type: 'revelation' },
+                    { pattern: /\b(I've decided|we should|let's|I want to|I need to)\b[^.]{5,100}/gi, type: 'decision' },
+                    { pattern: /\b(I love you|I need you|I want you|you mean everything|you're my)\b[^.]{5,100}/gi, type: 'declaration' }
+                ];
+                
+                keyPatterns.forEach(({ pattern, type }) => {
+                    const matches = content.matchAll(pattern);
+                    for (const match of matches) {
+                        elements.keyMoments.push({ character: charName, type, content: match[0].trim() });
+                    }
+                });
+            });
+            
+            // Determine overall mood
+            const moodCounts = {};
+            elements.emotions.forEach(e => {
+                moodCounts[e.emotion] = (moodCounts[e.emotion] || 0) + 1;
+            });
+            const sortedMoods = Object.entries(moodCounts).sort((a, b) => b[1] - a[1]);
+            if (sortedMoods.length > 0) {
+                elements.mood = sortedMoods[0][0];
+            }
+            
+            return elements;
+        }
+
+        function generateSceneTitle(elements, sceneNumber) {
+            // Generate contextual title based on content
+            if (elements.keyMoments.length > 0) {
+                const moment = elements.keyMoments[0];
+                if (moment.type === 'revelation') return `Scene ${sceneNumber}: A Truth Revealed`;
+                if (moment.type === 'promise') return `Scene ${sceneNumber}: A Promise Made`;
+                if (moment.type === 'declaration') return `Scene ${sceneNumber}: Words of the Heart`;
+                if (moment.type === 'decision') return `Scene ${sceneNumber}: A Decision`;
+            }
+            
+            if (elements.physicalContact.length > 3) {
+                return `Scene ${sceneNumber}: A Tender Moment`;
+            }
+            
+            if (elements.mood) {
+                const moodTitles = {
+                    love: 'Affection Blooms',
+                    happy: 'A Joyful Exchange',
+                    sad: 'Heavy Hearts',
+                    angry: 'Rising Tensions',
+                    worried: 'Growing Concerns',
+                    passionate: 'Passion Ignites',
+                    jealous: 'Green-Eyed Shadows',
+                    trust: 'Building Trust',
+                    intimate: 'An Intimate Moment'
+                };
+                if (moodTitles[elements.mood]) {
+                    return `Scene ${sceneNumber}: ${moodTitles[elements.mood]}`;
+                }
+            }
+            
+            if (elements.setting) {
+                return `Scene ${sceneNumber}: In the ${capitalize(elements.setting)}`;
+            }
+            
+            return `Scene ${sceneNumber}: The Story Continues`;
+        }
+
+        function buildOpeningParagraph(elements, characters) {
+            const charNames = Object.values(characters).map(c => c.name).filter(n => n !== 'User' && n !== 'unknown');
+            const mainChars = charNames.length >= 2 ? `${charNames[0]} and ${charNames[1]}` : charNames[0] || 'The characters';
+            
+            let opening = '';
+            
+            if (elements.setting) {
+                opening = `The scene opens in ${elements.setting}, where ${mainChars} find themselves together. `;
+            } else if (elements.actions.length > 0) {
+                const firstAction = elements.actions[0];
+                opening = `The scene begins as ${firstAction.character} ${cleanAction(firstAction.action)}. `;
+            } else {
+                opening = `${mainChars} continue their interaction. `;
+            }
+            
+            // Add initial mood/atmosphere
+            if (elements.mood) {
+                const moodDescriptions = {
+                    love: 'The atmosphere is warm with affection',
+                    happy: 'A light, cheerful energy fills the moment',
+                    sad: 'A melancholic air hangs between them',
+                    angry: 'Tension crackles in the air',
+                    worried: 'An undercurrent of concern is palpable',
+                    passionate: 'The air is thick with intensity',
+                    intimate: 'An intimate closeness defines the moment',
+                    nervous: 'There is a nervous energy present'
+                };
+                if (moodDescriptions[elements.mood]) {
+                    opening += moodDescriptions[elements.mood] + '. ';
+                }
+            }
+            
+            return opening.trim();
+        }
+
+        function groupIntoExchanges(messages, characters) {
+            const exchanges = [];
+            let currentExchange = [];
+            
+            messages.forEach((msg, idx) => {
+                currentExchange.push(msg);
+                
+                // Group by pairs or natural breaks
+                if (currentExchange.length >= 2 || idx === messages.length - 1) {
+                    exchanges.push([...currentExchange]);
+                    currentExchange = [];
+                }
+            });
+            
+            return exchanges;
+        }
+
+        function buildExchangeParagraph(exchange, characters, options) {
+            let para = '';
+            
+            exchange.forEach(msg => {
+                const role = normalizeRole(msg.role);
+                const charName = characters[role]?.name || role;
+                const content = msg.content;
+                
+                // Extract and narrate actions
+                if (options.includeActions) {
+                    const actions = extractActionsFromContent(content, charName);
+                    if (actions.length > 0) {
+                        para += actions.map(a => narateAction(a.character, a.action)).join(' ') + ' ';
+                    }
+                }
+                
+                // Extract and narrate dialogue
+                if (options.includeDialogue) {
+                    const dialogues = extractDialogueFromContent(content, charName);
+                    dialogues.forEach(d => {
+                        para += narrateDialogue(d.character, d.text, d.manner) + ' ';
+                    });
+                }
+                
+                // Extract emotional states
+                if (options.includeEmotions) {
+                    const emotions = extractEmotionsFromContent(content, charName);
+                    if (emotions.length > 0 && Math.random() > 0.5) { // Don't over-narrate emotions
+                        para += narrateEmotion(emotions[0].character, emotions[0].emotion) + ' ';
+                    }
+                }
+                
+                // Handle content that has no roleplay markers - summarize it
+                if (!content.includes('*') && !content.includes('"')) {
+                    const summary = summarizeDirectContent(content, charName, options.detailLevel);
+                    if (summary) para += summary + ' ';
+                }
+            });
+            
+            return para.trim();
+        }
+
+        function extractActionsFromContent(content, charName) {
+            const actions = [];
+            
+            // Asterisk actions
+            const asteriskActions = content.matchAll(/\*([^*]{3,250})\*/g);
+            for (const match of asteriskActions) {
+                let action = match[1].trim();
+                // Check if action starts with character name
+                const nameMatch = action.match(/^([A-Z][a-z]+)\s+/);
+                if (nameMatch) {
+                    actions.push({ character: nameMatch[1], action: action.substring(nameMatch[0].length) });
+                } else {
+                    actions.push({ character: charName, action });
+                }
+            }
+            
+            // Descriptive actions (He walks, She smiles, etc.)
+            const pronounActions = content.matchAll(/\b(He|She|They)\s+([\w]+s)\s+([^.]{5,100})\./g);
+            for (const match of pronounActions) {
+                actions.push({ character: charName, action: `${match[2]} ${match[3]}` });
+            }
+            
+            return actions;
+        }
+
+        function extractDialogueFromContent(content, charName) {
+            const dialogues = [];
+            
+            // Quoted dialogue
+            const quoted = content.matchAll(/"([^"]{3,300})"/g);
+            for (const match of quoted) {
+                // Check for manner of speaking before the quote
+                const beforeQuote = content.substring(0, content.indexOf(match[0]));
+                const mannerMatch = beforeQuote.match(/(whispers?|murmurs?|shouts?|yells?|asks?|says?|replies?|responds?|exclaims?|sighs?|laughs?)\s*$/i);
+                dialogues.push({
+                    character: charName,
+                    text: match[1].trim(),
+                    manner: mannerMatch ? mannerMatch[1].toLowerCase() : 'says'
+                });
+            }
+            
+            return dialogues;
+        }
+
+        function extractEmotionsFromContent(content, charName) {
+            const emotions = [];
+            const emotionPatterns = [
+                { pattern: /\b(feels?|feeling)\s+(happy|sad|angry|worried|anxious|excited|nervous|scared|loved|confused|jealous|embarrassed|relieved|grateful)\b/gi, group: 2 },
+                { pattern: /\b(with|in)\s+(love|anger|sadness|joy|fear|confusion|relief|gratitude)\b/gi, group: 2 },
+                { pattern: /\bheart\s+(races?|pounds?|aches?|swells?|sinks?|flutters?)\b/gi, group: 1 }
+            ];
+            
+            emotionPatterns.forEach(({ pattern, group }) => {
+                const matches = content.matchAll(pattern);
+                for (const match of matches) {
+                    emotions.push({ character: charName, emotion: match[group].toLowerCase() });
+                }
+            });
+            
+            return emotions;
+        }
+
+        function narateAction(character, action) {
+            // Clean and convert to third person narrative
+            action = cleanAction(action);
+            
+            // If action already starts with a verb, add character name
+            if (/^(looks?|smiles?|nods?|walks?|sits?|stands?|moves?|turns?|reaches?|takes?|gives?|holds?|touches?|feels?|sighs?|laughs?|grins?|frowns?|watches?|gazes?|whispers?|steps?|leans?|wraps?|pulls?|pushes?|lifts?|places?)/i.test(action)) {
+                return `${character} ${action}.`;
+            }
+            
+            // If it's already a complete sentence
+            if (action.includes(character)) {
+                return action.endsWith('.') ? action : action + '.';
+            }
+            
+            return `${character} ${action}.`;
+        }
+
+        function narrateDialogue(character, text, manner) {
+            // Vary the dialogue attribution
+            const attributions = {
+                says: ['says', 'states', 'tells them', 'speaks'],
+                asks: ['asks', 'inquires', 'questions', 'wonders aloud'],
+                whispers: ['whispers', 'murmurs softly', 'says quietly', 'breathes'],
+                shouts: ['shouts', 'exclaims', 'calls out', 'raises their voice'],
+                replies: ['replies', 'responds', 'answers', 'returns'],
+                sighs: ['sighs', 'exhales', 'breathes out'],
+                laughs: ['laughs', 'chuckles', 'says with a laugh']
+            };
+            
+            const attr = attributions[manner] || attributions.says;
+            const chosenAttr = attr[Math.floor(Math.random() * attr.length)];
+            
+            // Truncate very long dialogue
+            let displayText = text;
+            if (text.length > 150) {
+                displayText = text.substring(0, 147) + '...';
+            }
+            
+            return `${character} ${chosenAttr}, "${displayText}"`;
+        }
+
+        function narrateEmotion(character, emotion) {
+            const emotionNarratives = {
+                happy: [`A smile crosses ${character}'s face`, `${character} feels a warmth of happiness`],
+                sad: [`${character}'s expression grows somber`, `A sadness settles over ${character}`],
+                angry: [`Frustration flashes in ${character}'s eyes`, `${character}'s jaw tightens with anger`],
+                worried: [`Concern creases ${character}'s brow`, `${character} feels a knot of worry`],
+                love: [`${character}'s heart swells with affection`, `Love shines in ${character}'s eyes`],
+                jealous: [`A pang of jealousy strikes ${character}`, `${character} feels an uncomfortable twinge of envy`],
+                nervous: [`${character}'s nerves flutter`, `A nervous energy courses through ${character}`],
+                excited: [`Excitement bubbles up in ${character}`, `${character}'s eyes light up with anticipation`],
+                relieved: [`Relief washes over ${character}`, `${character} lets out a breath of relief`]
+            };
+            
+            const options = emotionNarratives[emotion] || [`${character} feels ${emotion}`];
+            return options[Math.floor(Math.random() * options.length)] + '.';
+        }
+
+        function summarizeDirectContent(content, charName, detailLevel) {
+            // For content without roleplay markers, create a narrative summary
+            content = content.trim();
+            if (content.length < 20) return '';
+            
+            // Check if it's a question
+            if (content.includes('?')) {
+                const question = content.match(/[^.!?]*\?/);
+                if (question) {
+                    const cleanQ = question[0].trim();
+                    if (cleanQ.length > 10 && cleanQ.length < 200) {
+                        return `${charName} asks about ${extractQuestionTopic(cleanQ)}.`;
+                    }
+                }
+            }
+            
+            // Check if it's an explanation or statement
+            if (content.length > 100) {
+                const topic = extractMainTopic(content);
+                if (topic) {
+                    return `${charName} ${getExplanationVerb(content)} ${topic}.`;
+                }
+            }
+            
+            // For short direct statements
+            if (content.length < 100) {
+                return `${charName} expresses ${getStatementSummary(content)}.`;
+            }
+            
+            return '';
+        }
+
+        function extractQuestionTopic(question) {
+            // Remove question words and extract topic
+            const cleaned = question
+                .replace(/^(what|how|why|when|where|who|can|could|would|should|do|does|is|are|will)\s+/i, '')
+                .replace(/\?/g, '')
+                .trim();
+            
+            if (cleaned.length > 50) {
+                return cleaned.substring(0, 47) + '...';
+            }
+            return cleaned || 'something';
+        }
+
+        function extractMainTopic(content) {
+            // Try to identify what the content is about
+            const patterns = [
+                { regex: /(?:about|regarding|concerning)\s+([^.]{10,50})/i, desc: true },
+                { regex: /(?:explains?|describes?|tells?)\s+(?:about\s+)?([^.]{10,50})/i, desc: true },
+                { regex: /(?:the\s+)?([\w\s]{5,30}?)(?:\s+is|\s+are|\s+means?|\s+works?)/i, desc: false }
+            ];
+            
+            for (const { regex, desc } of patterns) {
+                const match = content.match(regex);
+                if (match) {
+                    return (desc ? '' : 'how ') + match[1].trim().toLowerCase();
+                }
+            }
+            
+            return null;
+        }
+
+        function getExplanationVerb(content) {
+            if (/explains?|describing|tells?\s+\w+\s+about/i.test(content)) return 'explains';
+            if (/asks?|questions?|wonders?/i.test(content)) return 'inquires about';
+            if (/suggests?|proposes?|recommends?/i.test(content)) return 'suggests';
+            if (/agrees?|accepts?|confirms?/i.test(content)) return 'agrees regarding';
+            if (/refuses?|denies?|rejects?/i.test(content)) return 'expresses disagreement about';
+            return 'discusses';
+        }
+
+        function getStatementSummary(content) {
+            const lower = content.toLowerCase();
+            if (/love|care|affection/i.test(lower)) return 'feelings of affection';
+            if (/worry|concern|afraid/i.test(lower)) return 'their concerns';
+            if (/happy|glad|pleased/i.test(lower)) return 'their happiness';
+            if (/sorry|apologize|regret/i.test(lower)) return 'an apology';
+            if (/thank|grateful|appreciate/i.test(lower)) return 'gratitude';
+            if (/want|need|desire/i.test(lower)) return 'their desires';
+            if (/think|believe|feel/i.test(lower)) return 'their thoughts';
+            return 'their sentiments';
+        }
+
+        function buildClosingParagraph(elements, lastMessages, characters) {
+            if (elements.keyMoments.length > 0) {
+                const lastMoment = elements.keyMoments[elements.keyMoments.length - 1];
+                if (lastMoment.type === 'promise') {
+                    return `The scene concludes with ${lastMoment.character} making a heartfelt promise, sealing the moment with significance.`;
+                }
+                if (lastMoment.type === 'declaration') {
+                    return `The exchange ends with ${lastMoment.character}'s earnest declaration, leaving a lasting impression.`;
+                }
+            }
+            
+            if (elements.physicalContact.length > 0) {
+                const lastContact = elements.physicalContact[elements.physicalContact.length - 1];
+                return `The scene draws to a close with ${lastContact.character} ${lastContact.contact.toLowerCase()}, an intimate gesture that speaks volumes.`;
+            }
+            
+            if (elements.objects.length > 0) {
+                const obj = elements.objects[elements.objects.length - 1];
+                return `The ${obj} becomes a symbol of this moment as the scene transitions.`;
+            }
+            
+            return '';
+        }
+
+        function mergeParagraphs(paragraphs, detailLevel) {
+            if (detailLevel === 'compact') {
+                // Merge into fewer, denser paragraphs
+                const merged = [];
+                let current = '';
+                paragraphs.forEach((p, i) => {
+                    current += p + ' ';
+                    if (current.length > 400 || i === paragraphs.length - 1) {
+                        merged.push(current.trim());
+                        current = '';
+                    }
+                });
+                return merged;
+            }
+            
+            // For medium and high, keep paragraphs but merge very short ones
+            const merged = [];
+            let current = '';
+            paragraphs.forEach((p, i) => {
+                if (p.length < 80 && current) {
+                    current += ' ' + p;
+                } else if (p.length < 80) {
+                    current = p;
+                } else {
+                    if (current) merged.push(current.trim());
+                    current = p;
+                }
+            });
+            if (current) merged.push(current.trim());
+            
+            return merged;
+        }
+
+        function cleanAction(action) {
+            // Remove leading character names if duplicated
+            action = action.replace(/^(he|she|they|I)\s+/i, '');
+            // Clean up extra spaces
+            action = action.replace(/\s+/g, ' ').trim();
+            // Remove trailing punctuation for consistency
+            action = action.replace(/[.!,]+$/, '');
+            return action.toLowerCase();
+        }
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        // Render the results
+        function renderResults() {
+            // Stats
+            document.getElementById('statMessages').textContent = parsedMessages.length;
+            document.getElementById('statCharacters').textContent = Object.keys(detectedCharacters).length;
+            document.getElementById('statScenes').textContent = narrativeScenes.length;
+            document.getElementById('statWords').textContent = parsedMessages.reduce((acc, m) => acc + m.content.split(/\s+/).length, 0).toLocaleString();
+            
+            // Count emotional beats
+            let emotionCount = 0;
+            narrativeScenes.forEach(scene => {
+                emotionCount += scene.elements.emotions.length;
+            });
+            document.getElementById('statEmotions').textContent = emotionCount;
+            
+            // Characters
+            const charColors = ['indigo', 'purple', 'pink', 'rose', 'amber', 'emerald', 'cyan'];
+            let colorIdx = 0;
+            document.getElementById('charactersList').innerHTML = Object.entries(detectedCharacters).map(([role, char]) => {
+                const color = charColors[colorIdx++ % charColors.length];
+                return `
+                    <div class="px-4 py-2 bg-${color}-500/20 border border-${color}-500/30 rounded-lg">
+                        <span class="text-${color}-300 font-medium">${escapeHtml(char.name)}</span>
+                        <span class="text-xs text-slate-500 ml-2">(${role})</span>
+                    </div>
+                `;
+            }).join('');
+            
+            // Narrative content
+            let narrativeHtml = '';
+            narrativeScenes.forEach(scene => {
+                narrativeHtml += `
+                    <div class="scene-block mb-8" onclick="copyScene(${scene.number})" title="Click to copy this scene">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                                ${scene.number}
+                            </div>
+                            <h4 class="text-lg font-semibold text-white">${escapeHtml(scene.title)}</h4>
+                        </div>
+                        <div class="scene-content rounded-lg p-5 ml-4 cursor-pointer hover:bg-slate-800/70 transition-colors" data-scene="${scene.number}">
+                            ${scene.paragraphs.map(p => `<p class="narrative-paragraph text-slate-200">${escapeHtml(p)}</p>`).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('narrativeContent').innerHTML = narrativeHtml;
+            
+            // Build plain text summary
+            buildPlainText();
+        }
+
+        function buildPlainText() {
+            let text = '';
+            narrativeScenes.forEach(scene => {
+                text += `${scene.title}\n\n`;
+                scene.paragraphs.forEach(p => {
+                    text += `${p}\n\n`;
+                });
+                text += '\n';
+            });
+            
+            plainTextSummary = text.trim();
+            document.getElementById('plainTextOutput').querySelector('pre').textContent = plainTextSummary;
+        }
+
+        // Copy functions
+        function copyScene(sceneNumber) {
+            const scene = narrativeScenes.find(s => s.number === sceneNumber);
+            if (scene) {
+                const text = `${scene.title}\n\n${scene.paragraphs.join('\n\n')}`;
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(`Scene ${sceneNumber} copied!`);
+                });
+            }
+        }
+
+        function copyAllNarrative() {
+            navigator.clipboard.writeText(plainTextSummary).then(() => {
+                showToast('Full narrative copied!');
+            });
+        }
+
+        function copyPlainText() {
+            navigator.clipboard.writeText(plainTextSummary).then(() => {
+                showToast('Plain text copied!');
+            });
+        }
+
+        function downloadTxt() {
+            const blob = new Blob([plainTextSummary], { type: 'text/plain' });
+            downloadBlob(blob, 'roleplay-summary.txt');
+        }
+
+        function downloadMd() {
+            let md = '# Roleplay Summary\n\n';
+            narrativeScenes.forEach(scene => {
+                md += `## ${scene.title}\n\n`;
+                scene.paragraphs.forEach(p => {
+                    md += `${p}\n\n`;
+                });
+            });
+            
+            const blob = new Blob([md], { type: 'text/markdown' });
+            downloadBlob(blob, 'roleplay-summary.md');
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // UI helpers
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-red-600' : 'bg-green-600';
+            toast.className = `${bgColor} text-white px-6 py-3 rounded-lg shadow-lg fade-in flex items-center gap-2`;
+            toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'times-circle' : 'check-circle'}"></i>${message}`;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function resetApp() {
+            chatData = null;
+            parsedMessages = [];
+            narrativeScenes = [];
+            plainTextSummary = '';
+            detectedCharacters = {};
+            fileInput.value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').classList.remove('hidden');
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').classList.add('hidden');
+        }
+
+        document.getElementById('helpModal').addEventListener('click', (e) => {
+            if (e.target.id === 'helpModal') hideHelp();
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
